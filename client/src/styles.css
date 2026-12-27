@@ -412,6 +412,40 @@ a {
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
+.reminder-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 24px;
+  border: 1px solid #c5dfd4;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 14px;
+}
+.reminder-panel p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.reminder-panel label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.reminder-panel select {
+  min-width: 112px;
+  height: 42px;
+  border: 1px solid #b8d7cb;
+  border-radius: 5px;
+  background: white;
+  color: var(--ink);
+  padding: 0 10px;
+  font: inherit;
+}
+
 .search-field {
   display: grid;
   gap: 7px;
@@ -631,6 +665,14 @@ a {
   }
   .birthday-workspace {
     margin-top: 32px;
+  }
+  .reminder-panel {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  .reminder-panel select,
+  .reminder-panel .secondary-button {
+    width: 100%;
   }
   .birthday-heading {
     align-items: start;

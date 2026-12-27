@@ -10,6 +10,13 @@ import {
 } from "../api/birthdays";
 import type { BirthdayRecord, BirthdayUpdate } from "@wishora/shared";
 import type { AuthUser } from "@wishora/shared";
+import {
+  getReminderLeadDays,
+  requestNotificationPermission,
+  sendBirthdayReminders,
+  setReminderLeadDays,
+  type ReminderLeadDays,
+} from "../notifications";
 import LoginPage from "./LoginPage";
 
 const authKey = ["auth", "me"];
@@ -152,8 +159,19 @@ function HomePage({
   });
 
   const [query, setQuery] = useState("");
+  const [leadDays, setLeadDays] =
+    useState<ReminderLeadDays>(getReminderLeadDays);
+  const [notificationPermission, setNotificationPermission] =
+    useState<NotificationPermission>(
+      "Notification" in window ? Notification.permission : "denied",
+    );
   const [editing, setEditing] = useState<BirthdayRecord | null>(null);
   const [deleting, setDeleting] = useState<BirthdayRecord | null>(null);
+
+  useEffect(() => {
+    if (notificationPermission !== "granted") return;
+    sendBirthdayReminders(birthdaysQuery.data ?? [], leadDays);
+  }, [birthdaysQuery.data, leadDays, notificationPermission]);
 
   const birthdays = birthdaysQuery.data ?? [];
   const filtered = birthdays.filter((birthday) =>
@@ -193,6 +211,48 @@ function HomePage({
               Thêm sinh nhật
             </button>
           </div>
+
+          <section
+            className="reminder-panel"
+            aria-label="Cài đặt nhắc sinh nhật"
+          >
+            <div>
+              <span className="eyebrow">NHẮC SINH NHẬT</span>
+              <p>
+                {notificationPermission === "granted"
+                  ? "Thông báo đang bật."
+                  : "Cho phép thông báo để nhận lời nhắc."}
+              </p>
+            </div>
+            <label>
+              <span>Nhắc trước</span>
+              <select
+                value={leadDays}
+                onChange={(event) => {
+                  const value = Number(event.target.value) as ReminderLeadDays;
+                  setLeadDays(value);
+                  setReminderLeadDays(value);
+                }}
+              >
+                <option value={0}>Trong ngày</option>
+                <option value={1}>1 ngày</option>
+                <option value={7}>7 ngày</option>
+              </select>
+            </label>
+            {notificationPermission !== "granted" ? (
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={async () => {
+                  setNotificationPermission(
+                    await requestNotificationPermission(),
+                  );
+                }}
+              >
+                Bật thông báo
+              </button>
+            ) : null}
+          </section>
 
           <label className="search-field">
             <span>Tìm tên hoặc mối quan hệ</span>
