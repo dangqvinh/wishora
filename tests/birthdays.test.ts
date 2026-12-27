@@ -39,6 +39,14 @@ class FakeBirthdayRepository implements BirthdayRepository {
     return true;
   }
 
+  async remove(id: string, expectedVersion: number) {
+    const current = this.records.get(id);
+    if (!current) return "missing" as const;
+    if (current.version !== expectedVersion) return "stale" as const;
+    this.records.delete(id);
+    return "deleted" as const;
+  }
+
   async replace(
     record: BirthdayRecord,
     expectedVersion: number,
@@ -116,6 +124,7 @@ describe("Birthday API", () => {
       async upsert(record) {
         backups.push(record);
       },
+      async remove() {},
     };
     const successApp = createApp({
       googleClientId: "wishora-test-client",
@@ -141,6 +150,9 @@ describe("Birthday API", () => {
     const failingRepository = new FakeBirthdayRepository();
     const failingBackup: BirthdayBackup = {
       async upsert() {
+        throw new Error("Supabase unavailable");
+      },
+      async remove() {
         throw new Error("Supabase unavailable");
       },
     };
@@ -221,7 +233,7 @@ describe("Birthday API", () => {
     expect(invalid.body.error.code).toBe("invalid_request");
   });
 
-  it("soft-deletes, hides deleted rows, and accepts repeated deletion", async () => {
+  it("hard-deletes the row and hides it from subsequent list calls", async () => {
     const created = await request(app)
       .post("/api/birthdays")
       .set("Cookie", sessionCookie)
@@ -243,9 +255,8 @@ describe("Birthday API", () => {
       .set("Cookie", sessionCookie);
 
     expect(deleted.status).toBe(200);
-    expect(deleted.body.birthday.deleted_at).toEqual(expect.any(String));
-    expect(deleted.body.birthday.version).toBe(2);
-    expect(repeated.status).toBe(200);
+    expect(deleted.body.birthday.id).toBe(id);
+    expect(repeated.status).toBe(404);
     expect(list.body.birthdays).toEqual([]);
   });
 });

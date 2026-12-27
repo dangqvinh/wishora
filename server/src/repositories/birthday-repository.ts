@@ -1,6 +1,7 @@
 import type { BirthdayRecord } from "@wishora/shared";
 
 export type ReplaceResult = "updated" | "missing" | "stale";
+export type DeleteResult = "deleted" | "missing" | "stale";
 
 export interface BirthdayRepository {
   list(): Promise<BirthdayRecord[]>;
@@ -10,4 +11,5 @@ export interface BirthdayRepository {
     record: BirthdayRecord,
     expectedVersion: number,
   ): Promise<ReplaceResult>;
+  remove(id: string, expectedVersion: number): Promise<DeleteResult>;
 }

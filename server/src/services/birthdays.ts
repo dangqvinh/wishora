@@ -27,6 +27,21 @@ function sameContent(left: BirthdayRecord, right: BirthdayInput): boolean {
   return JSON.stringify(normalizedLeft) === JSON.stringify(normalizedRight);
 }
 
+async function bestEffortDelete(
+  backup: BirthdayBackup | undefined,
+  id: string,
+): Promise<void> {
+  if (!backup) return;
+  try {
+    await backup.remove(id);
+  } catch (error) {
+    console.warn(
+      "Supabase birthday delete backup failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
 async function bestEffortBackup(
   backup: BirthdayBackup | undefined,
   record: BirthdayRecord,
@@ -180,10 +195,6 @@ export async function deleteBirthday(
   if (!current) {
     throw new HttpError(404, "not_found", "Không tìm thấy sinh nhật này.");
   }
-  if (current.deleted_at !== null) {
-    await bestEffortBackup(backup, current);
-    return current;
-  }
   if (current.version !== version) {
     throw new HttpError(
       409,
@@ -192,25 +203,13 @@ export async function deleteBirthday(
     );
   }
 
-  const deleted = markPending({
-    ...current,
-    updated_at: new Date().toISOString(),
-    deleted_at: new Date().toISOString(),
-    version: current.version + 1,
-  });
-  const result = await repository.replace(deleted, current.version);
-  if (result === "updated") {
-    await bestEffortBackup(backup, deleted);
-    return deleted;
+  const result = await repository.remove(id, current.version);
+  if (result === "deleted") {
+    await bestEffortDelete(backup, id);
+    return current;
   }
   if (result === "missing") {
     throw new HttpError(404, "not_found", "Không tìm thấy sinh nhật này.");
-  }
-
-  const latest = await repository.findById(id);
-  if (latest?.deleted_at !== null && latest) {
-    await bestEffortBackup(backup, latest);
-    return latest;
   }
   throw new HttpError(
     409,
