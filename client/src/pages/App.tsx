@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { getCurrentUser, loginWithGoogle, logout } from "../api/auth";
@@ -13,6 +13,33 @@ import type { AuthUser } from "@wishora/shared";
 import LoginPage from "./LoginPage";
 
 const authKey = ["auth", "me"];
+
+function useOnlineStatus() {
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
+
+  return isOnline;
+}
+
+function NetworkStatus() {
+  const isOnline = useOnlineStatus();
+  if (isOnline) return null;
+  return (
+    <div className="network-status" role="status">
+      Đang ngoại tuyến. Các thay đổi cần mạng để đồng bộ.
+    </div>
+  );
+}
 
 function LoadingScreen() {
   return (
@@ -60,34 +87,37 @@ export default function App({
 
   const user = userQuery.data;
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={
-          user ? (
-            <Navigate to="/" replace />
-          ) : (
-            <LoginPage
-              googleConfigured={googleConfigured}
-              isSubmitting={loginMutation.isPending}
-              error={loginMutation.error?.message}
-              onCredential={(credential) => loginMutation.mutate(credential)}
-            />
-          )
-        }
-      />
-      <Route
-        path="/"
-        element={
-          user ? (
-            <HomePage user={user} onLogout={() => logoutMutation.mutate()} />
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <NetworkStatus />
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            user ? (
+              <Navigate to="/" replace />
+            ) : (
+              <LoginPage
+                googleConfigured={googleConfigured}
+                isSubmitting={loginMutation.isPending}
+                error={loginMutation.error?.message}
+                onCredential={(credential) => loginMutation.mutate(credential)}
+              />
+            )
+          }
+        />
+        <Route
+          path="/"
+          element={
+            user ? (
+              <HomePage user={user} onLogout={() => logoutMutation.mutate()} />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }
 
