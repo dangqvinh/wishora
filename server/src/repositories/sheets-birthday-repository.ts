@@ -77,6 +77,11 @@ function cellText(value: unknown): string {
   return value === null || value === undefined ? "" : String(value);
 }
 
+function blankToNull(value: unknown): string | null {
+  const text = cellText(value).trim();
+  return text === "" ? null : text;
+}
+
 function retryable(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
   const candidate = error as {
@@ -167,26 +172,26 @@ export function createSheetsBirthdayRepository(
       if (valuesRow.every((value) => cellText(value).trim() === "")) continue;
       const get = (header: (typeof headers)[number]) =>
         valuesRow[headerIndexes.get(header)!];
-      const birthYearText = cellText(get("birth_year")).trim();
+      const birthYearText = blankToNull(get("birth_year"));
       const recordInput = {
         id: cellText(get("id")).trim(),
         full_name: cellText(get("full_name")),
         birth_day: Number(get("birth_day")),
         birth_month: Number(get("birth_month")),
-        birth_year: birthYearText === "" ? null : Number(birthYearText),
+        birth_year: birthYearText === null ? null : Number(birthYearText),
         relationship: cellText(get("relationship")),
         note: cellText(get("note")),
         created_at: cellText(get("created_at")),
         updated_at: cellText(get("updated_at")),
-        deleted_at: cellText(get("deleted_at")) || null,
+        deleted_at: blankToNull(get("deleted_at")),
         version: Number(get("version")),
         row_hash: cellText(get("row_hash")),
-        synced_hash: cellText(get("synced_hash")) || null,
+        synced_hash: blankToNull(get("synced_hash")),
         sync_status: cellText(get("sync_status")),
         retry_count: Number(get("retry_count")),
-        last_attempt_at: cellText(get("last_attempt_at")) || null,
-        last_synced_at: cellText(get("last_synced_at")) || null,
-        sync_error: cellText(get("sync_error")) || null,
+        last_attempt_at: blankToNull(get("last_attempt_at")),
+        last_synced_at: blankToNull(get("last_synced_at")),
+        sync_error: blankToNull(get("sync_error")),
       };
       const parsed = birthdayRecordSchema.safeParse(recordInput);
       if (!parsed.success) {
