@@ -6,6 +6,7 @@ import {
 } from "@wishora/shared";
 import { z } from "zod";
 import type { BirthdayRepository } from "../repositories/birthday-repository.js";
+import type { BirthdayBackup } from "../repositories/birthday-backup.js";
 import {
   createBirthday,
   deleteBirthday,
@@ -21,7 +22,10 @@ const bodyError = {
   },
 };
 
-export function createBirthdayRouter(repository: BirthdayRepository) {
+export function createBirthdayRouter(
+  repository: BirthdayRepository,
+  backup?: BirthdayBackup,
+) {
   const router = Router();
 
   router.get("/", async (_req, res) => {
@@ -35,7 +39,7 @@ export function createBirthdayRouter(repository: BirthdayRepository) {
       return;
     }
 
-    const result = await createBirthday(repository, parsed.data);
+    const result = await createBirthday(repository, parsed.data, backup);
     res.status(result.created ? 201 : 200).json({ birthday: result.birthday });
   });
 
@@ -51,6 +55,7 @@ export function createBirthdayRouter(repository: BirthdayRepository) {
       repository,
       parsedId.data,
       parsedBody.data,
+      backup,
     );
     res.status(200).json({ birthday });
   });
@@ -67,6 +72,7 @@ export function createBirthdayRouter(repository: BirthdayRepository) {
       repository,
       parsedId.data,
       parsedBody.data.version,
+      backup,
     );
     res.status(200).json({ birthday });
   });

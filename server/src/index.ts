@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import { resolve } from "node:path";
 import { createApp } from "./app.js";
 import { createSheetsBirthdayRepository } from "./repositories/sheets-birthday-repository.js";
+import { createSupabaseBirthdayBackup } from "./repositories/supabase-birthday-backup.js";
 
 dotenv.config();
 dotenv.config({ path: resolve(process.cwd(), "../.env") });
@@ -30,6 +31,20 @@ const hasCompleteSheetsConfig = Object.values(sheetsConfig).every(Boolean);
 if (hasSheetsConfig && !hasCompleteSheetsConfig) {
   throw new Error("Google Sheets configuration is incomplete");
 }
+const supabaseUrl = process.env.SUPABASE_URL?.trim();
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+const hasSupabaseConfig = Boolean(supabaseUrl || supabaseServiceRoleKey);
+if (hasSupabaseConfig && (!supabaseUrl || !supabaseServiceRoleKey)) {
+  throw new Error("Supabase backup configuration is incomplete");
+}
+const birthdayBackup =
+  supabaseUrl && supabaseServiceRoleKey
+    ? createSupabaseBirthdayBackup({
+        url: supabaseUrl,
+        serviceRoleKey: supabaseServiceRoleKey,
+      })
+    : undefined;
+
 const birthdayRepository = hasCompleteSheetsConfig
   ? createSheetsBirthdayRepository({
       spreadsheetId: sheetsConfig.spreadsheetId!,
@@ -49,6 +64,7 @@ const app = createApp({
   allowedEmails,
   appOrigin: process.env.APP_ORIGIN?.trim() ?? "http://127.0.0.1:5173",
   birthdayRepository,
+  birthdayBackup,
 });
 
 if (process.env.VERCEL !== "1") {

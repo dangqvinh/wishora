@@ -8,6 +8,7 @@ import type {
   BirthdayRepository,
   ReplaceResult,
 } from "../server/src/repositories/birthday-repository.js";
+import type { BirthdayBackup } from "../server/src/repositories/birthday-backup.js";
 
 const sessionSecret = "test-session-secret-with-at-least-32-characters";
 const appOrigin = "http://localhost:5173";
@@ -107,6 +108,60 @@ describe("Birthday API", () => {
       .send({ ...birthdayInput, full_name: "Người khác" });
     expect(conflict.status).toBe(409);
     expect(conflict.body.error.code).toBe("id_conflict");
+  });
+
+  it("backs up successful mutations without making Supabase failures affect Sheets", async () => {
+    const backups: BirthdayRecord[] = [];
+    const successfulBackup: BirthdayBackup = {
+      async upsert(record) {
+        backups.push(record);
+      },
+    };
+    const successApp = createApp({
+      googleClientId: "wishora-test-client",
+      sessionSecret,
+      sessionMaxAgeSeconds: 3600,
+      allowedEmails: new Set(["owner@example.com"]),
+      appOrigin,
+      birthdayRepository: repository,
+      birthdayBackup: successfulBackup,
+      verifyGoogleToken: async () => null,
+    });
+
+    const success = await request(successApp)
+      .post("/api/birthdays")
+      .set("Cookie", sessionCookie)
+      .set("Origin", appOrigin)
+      .send(birthdayInput);
+
+    expect(success.status).toBe(201);
+    expect(backups).toHaveLength(1);
+    expect(backups[0]?.id).toBe(birthdayInput.id);
+
+    const failingRepository = new FakeBirthdayRepository();
+    const failingBackup: BirthdayBackup = {
+      async upsert() {
+        throw new Error("Supabase unavailable");
+      },
+    };
+    const failingApp = createApp({
+      googleClientId: "wishora-test-client",
+      sessionSecret,
+      sessionMaxAgeSeconds: 3600,
+      allowedEmails: new Set(["owner@example.com"]),
+      appOrigin,
+      birthdayRepository: failingRepository,
+      birthdayBackup: failingBackup,
+      verifyGoogleToken: async () => null,
+    });
+
+    const failure = await request(failingApp)
+      .post("/api/birthdays")
+      .set("Cookie", sessionCookie)
+      .set("Origin", appOrigin)
+      .send({ ...birthdayInput, id: "75ce5268-d670-4f36-a1f9-a67e3ef65ed4" });
+
+    expect(failure.status).toBe(201);
   });
 
   it("rejects stale versions and treats a repeated update as idempotent", async () => {

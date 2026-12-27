@@ -12,6 +12,7 @@ import {
   readSessionToken,
 } from "./auth/session.js";
 import type { BirthdayRepository } from "./repositories/birthday-repository.js";
+import type { BirthdayBackup } from "./repositories/birthday-backup.js";
 import { createBirthdayRouter } from "./routes/birthdays.js";
 import { requireSession } from "./middleware/require-session.js";
 import { HttpError } from "./errors/http-error.js";
@@ -36,6 +37,7 @@ export interface AppConfig {
   allowedEmails: Set<string>;
   appOrigin: string;
   birthdayRepository?: BirthdayRepository;
+  birthdayBackup?: BirthdayBackup;
   verifyGoogleToken?: GoogleVerifier;
 }
 
@@ -218,7 +220,7 @@ export function createApp(config: AppConfig) {
     app.use(
       "/api/birthdays",
       requireBirthdaySession,
-      createBirthdayRouter(config.birthdayRepository),
+      createBirthdayRouter(config.birthdayRepository, config.birthdayBackup),
     );
   } else {
     app.use("/api/birthdays", requireBirthdaySession, (_req, res) => {
