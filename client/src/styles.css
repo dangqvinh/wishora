@@ -1,0 +1,324 @@
+:root {
+  font-family: "Aptos", "Segoe UI", sans-serif;
+  color: #202720;
+  background: #f5f4ef;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #202720;
+  --muted: #6e756c;
+  --green: #315d49;
+  --coral: #cf6850;
+  --line: #e5e3da;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+button {
+  font: inherit;
+}
+
+.login-shell {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
+}
+.login-side {
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 5vw, 76px);
+  overflow: hidden;
+  background-color: #e8eee7;
+  background-image:
+    linear-gradient(90deg, rgba(49, 93, 73, 0.035) 1px, transparent 1px),
+    linear-gradient(rgba(49, 93, 73, 0.035) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-mark {
+  display: grid;
+  width: 39px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green);
+  color: white;
+  font:
+    700 20px Georgia,
+    serif;
+}
+.wordmark {
+  color: var(--ink);
+  font:
+    600 25px Georgia,
+    "Times New Roman",
+    serif;
+}
+.login-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+  margin: auto 0;
+  padding: 72px 0;
+  animation: rise-in 0.55s ease-out both;
+}
+.eyebrow {
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.login-copy h1 {
+  max-width: 540px;
+  margin: 20px 0 18px;
+  font:
+    500 clamp(42px, 5.2vw, 76px)/1.04 Georgia,
+    "Times New Roman",
+    serif;
+}
+.login-copy p {
+  max-width: 390px;
+  margin: 0;
+  color: #535d53;
+  font-size: 16px;
+  line-height: 1.75;
+}
+.login-footer,
+.panel-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #687568;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.login-panel {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(30px, 7vw, 100px);
+  background: #fffefa;
+}
+.login-panel-inner {
+  width: min(100%, 390px);
+  margin: 0 auto;
+  animation: rise-in 0.55s 0.08s ease-out both;
+}
+.login-panel h2 {
+  margin: 13px 0 8px;
+  font:
+    500 39px/1.14 Georgia,
+    "Times New Roman",
+    serif;
+}
+.login-description {
+  margin: 0 0 36px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.google-button {
+  min-height: 44px;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+.google-button iframe {
+  max-width: 100%;
+}
+.google-button.is-busy {
+  align-items: center;
+}
+.access-note {
+  margin: 26px 0 0;
+  color: #858980;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.login-error {
+  margin: 16px 0 0;
+  color: #a33527;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.config-notice {
+  max-width: 390px;
+  border-left: 3px solid var(--coral);
+  padding: 12px 14px;
+  background: #fbf2ed;
+  color: #633d32;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.panel-bottom {
+  margin-top: auto;
+  padding-top: 42px;
+  color: #8b8c83;
+}
+.home-screen {
+  min-height: 100svh;
+  padding: 34px clamp(24px, 7vw, 100px);
+  background-color: #f5f4ef;
+  background-image:
+    linear-gradient(90deg, rgba(49, 93, 73, 0.035) 1px, transparent 1px),
+    linear-gradient(rgba(49, 93, 73, 0.035) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+.home-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #d9ded6;
+}
+.text-button {
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: var(--green);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+.text-button:hover {
+  color: #1c3d2d;
+}
+.home-welcome {
+  max-width: 700px;
+  margin: min(16vh, 150px) auto 0;
+  animation: rise-in 0.5s ease-out both;
+}
+.home-welcome h1 {
+  margin: 16px 0 12px;
+  font:
+    500 clamp(38px, 6vw, 64px)/1.08 Georgia,
+    "Times New Roman",
+    serif;
+}
+.home-welcome > p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.next-step {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 52px;
+  border-top: 1px solid #d9ded6;
+  border-bottom: 1px solid #d9ded6;
+  padding: 20px 0;
+  color: #596459;
+  font-size: 14px;
+}
+.next-step-mark {
+  display: grid;
+  width: 38px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #c8d3c9;
+  border-radius: 50%;
+  color: var(--green);
+  font:
+    600 18px Georgia,
+    serif;
+}
+.status-screen {
+  display: grid;
+  min-height: 100svh;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: #f5f4ef;
+  color: var(--muted);
+}
+.status-error {
+  text-align: center;
+}
+.loader {
+  width: 22px;
+  aspect-ratio: 1;
+  border: 2px solid #d8dfd7;
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .login-shell {
+    grid-template-columns: 1fr;
+  }
+  .login-side {
+    min-height: 310px;
+    padding: 25px 26px;
+  }
+  .login-copy {
+    padding: 38px 0 28px;
+  }
+  .login-copy h1 {
+    max-width: 470px;
+    margin: 12px 0 9px;
+    font-size: clamp(36px, 9vw, 54px);
+  }
+  .login-copy p {
+    max-width: 420px;
+    font-size: 14px;
+  }
+  .login-footer {
+    font-size: 9px;
+  }
+  .login-panel {
+    min-height: 390px;
+    padding: 42px 26px 24px;
+  }
+  .login-panel h2 {
+    font-size: 34px;
+  }
+  .login-description {
+    margin-bottom: 27px;
+  }
+  .panel-bottom {
+    padding-top: 40px;
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
