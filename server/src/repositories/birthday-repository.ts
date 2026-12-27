@@ -1,0 +1,13 @@
+import type { BirthdayRecord } from "@wishora/shared";
+
+export type ReplaceResult = "updated" | "missing" | "stale";
+
+export interface BirthdayRepository {
+  list(): Promise<BirthdayRecord[]>;
+  findById(id: string): Promise<BirthdayRecord | null>;
+  insert(record: BirthdayRecord): Promise<boolean>;
+  replace(
+    record: BirthdayRecord,
+    expectedVersion: number,
+  ): Promise<ReplaceResult>;
+}

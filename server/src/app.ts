@@ -1,4 +1,4 @@
-import { OAuth2Client } from "google-auth-library";
+import { auth as googleAuthLibrary } from "@googleapis/sheets";
 import { rateLimit } from "express-rate-limit";
 import express, {
   type ErrorRequestHandler,
@@ -11,6 +11,10 @@ import {
   createSessionToken,
   readSessionToken,
 } from "./auth/session.js";
+import type { BirthdayRepository } from "./repositories/birthday-repository.js";
+import { createBirthdayRouter } from "./routes/birthdays.js";
+import { requireSession } from "./middleware/require-session.js";
+import { HttpError } from "./errors/http-error.js";
 
 interface GoogleIdentity {
   sub: string;
@@ -31,6 +35,7 @@ export interface AppConfig {
   sessionMaxAgeSeconds: number;
   allowedEmails: Set<string>;
   appOrigin: string;
+  birthdayRepository?: BirthdayRepository;
   verifyGoogleToken?: GoogleVerifier;
 }
 
@@ -39,7 +44,7 @@ const apiError = (code: string, message: string) => ({
 });
 
 function createGoogleVerifier(): GoogleVerifier {
-  const client = new OAuth2Client();
+  const client = new googleAuthLibrary.OAuth2();
   return async (token, audience) => {
     const ticket = await client.verifyIdToken({ idToken: token, audience });
     const payload = ticket.getPayload();
@@ -208,13 +213,46 @@ export function createApp(config: AppConfig) {
     res.status(204).end();
   });
 
+  const requireBirthdaySession = requireSession(config);
+  if (config.birthdayRepository) {
+    app.use(
+      "/api/birthdays",
+      requireBirthdaySession,
+      createBirthdayRouter(config.birthdayRepository),
+    );
+  } else {
+    app.use("/api/birthdays", requireBirthdaySession, (_req, res) => {
+      res
+        .status(503)
+        .json(
+          apiError(
+            "sheets_unavailable",
+            "Kho dữ liệu sinh nhật chưa được cấu hình.",
+          ),
+        );
+    });
+  }
+
   app.use("/api", (_req, res) => {
     res
       .status(404)
       .json(apiError("not_found", "Không tìm thấy API được yêu cầu."));
   });
 
-  const handleError: ErrorRequestHandler = (error: unknown, _req, res) => {
+  const handleError: ErrorRequestHandler = (
+    error: unknown,
+    _req,
+    res,
+    next,
+  ) => {
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
+    if (error instanceof HttpError) {
+      res.status(error.status).json(apiError(error.code, error.message));
+      return;
+    }
     const status =
       typeof error === "object" &&
       error !== null &&

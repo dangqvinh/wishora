@@ -17,37 +17,43 @@ export default function LoginPage({
   const [googleError, setGoogleError] = useState<string>();
 
   return (
-    <main className="login-shell">
-      <div className="login-side">
+    <div className="login-shell">
+      <a className="skip-link" href="#login-title">
+        Đi tới đăng nhập
+      </a>
+      <header className="login-header">
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true">
             W
           </span>
-          <span className="wordmark">Wishora</span>
+          <span className="wordmark" translate="no">
+            Wishora
+          </span>
         </div>
-        <section className="login-copy">
-          <span className="eyebrow">NHỮNG NGÀY ĐÁNG NHỚ</span>
-          <h1>Giữ những ngày vui ở thật gần.</h1>
-          <p>
-            Một góc riêng để bạn nhớ ngày sinh nhật của những người mình thương.
-          </p>
-        </section>
-        <div className="login-footer">
-          <span>RIÊNG TƯ THEO THIẾT KẾ</span>
-          <span>01 / 01</span>
-        </div>
-      </div>
-      <section className="login-panel" aria-labelledby="login-title">
-        <div className="login-panel-inner">
-          <span className="eyebrow">CHÀO MỪNG BẠN</span>
-          <h2 id="login-title">Đăng nhập</h2>
+        <span className="header-note">SỔ SINH NHẬT CÁ NHÂN</span>
+      </header>
+      <main className="login-main">
+        <section className="login-card" aria-labelledby="login-title">
+          <div className="login-card-topline">
+            <span className="eyebrow">CHÀO MỪNG BẠN</span>
+            <span className="card-index" aria-hidden="true">
+              01 / 01
+            </span>
+          </div>
+          <h1 id="login-title" tabIndex={-1}>
+            Ngày vui luôn đáng nhớ.
+          </h1>
           <p className="login-description">
-            Tiếp tục vào không gian Wishora của bạn.
+            Đăng nhập để tiếp tục vào <span translate="no">Wishora</span>.
           </p>
           {googleConfigured ? (
             <div className={`google-button${isSubmitting ? " is-busy" : ""}`}>
               {isSubmitting ? (
-                <span className="loader" aria-label="Đang xác minh" />
+                <span
+                  className="loader"
+                  role="status"
+                  aria-label="Đang xác minh…"
+                />
               ) : (
                 <GoogleLogin
                   locale="vi"
@@ -75,24 +81,27 @@ export default function LoginPage({
             </div>
           ) : (
             <div className="config-notice">
-              Chưa cấu hình Google Client ID. Thêm `VITE_GOOGLE_CLIENT_ID` vào
-              tệp môi trường để bật đăng nhập.
+              Chưa cấu hình Google Client ID. Thêm{" "}
+              <code translate="no">VITE_GOOGLE_CLIENT_ID</code> vào tệp môi
+              trường để bật đăng nhập.
             </div>
           )}
           {(error || googleError) && (
-            <p className="login-error" role="alert">
+            <p className="login-error" role="alert" aria-live="polite">
               {error || googleError}
             </p>
           )}
           <p className="access-note">
-            Chỉ email được quản trị viên cho phép mới có thể truy cập.
+            Chỉ email được cấp quyền mới có thể truy cập.
           </p>
-        </div>
-        <div className="panel-bottom">
-          <span>WISHORA</span>
-          <span>AN TOÀN · RIÊNG TƯ</span>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+      <footer className="login-footer">
+        <span>RIÊNG TƯ THEO THIẾT KẾ</span>
+        <span>
+          <span translate="no">WISHORA</span> · VIỆT NAM
+        </span>
+      </footer>
+    </div>
   );
 }

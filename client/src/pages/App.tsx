@@ -9,7 +9,7 @@ const authKey = ["auth", "me"];
 function LoadingScreen() {
   return (
     <main className="status-screen">
-      <span className="loader" aria-label="Đang tải" />
+      <span className="loader" role="status" aria-label="Đang tải…" />
     </main>
   );
 }
@@ -91,24 +91,33 @@ function HomePage({
   onLogout: () => void;
 }) {
   return (
-    <main className="home-screen">
-      <div className="home-topline">
-        <span className="wordmark">Wishora</span>
-        <button className="text-button" onClick={onLogout}>
-          Đăng xuất
-        </button>
-      </div>
-      <section className="home-welcome">
-        <span className="eyebrow">KHÔNG GIAN CỦA BẠN</span>
-        <h1>Xin chào{user.name ? `, ${user.name}` : ""}.</h1>
-        <p>Đăng nhập thành công với {user.email}.</p>
-        <div className="next-step">
-          <span className="next-step-mark" aria-hidden="true">
-            W
+    <>
+      <a className="skip-link" href="#home-content">
+        Đi tới nội dung
+      </a>
+      <main className="home-screen" id="home-content">
+        <div className="home-topline">
+          <span className="wordmark" translate="no">
+            Wishora
           </span>
-          <span>Danh sách sinh nhật sẽ xuất hiện ở đây.</span>
+          <button className="text-button" onClick={onLogout}>
+            Đăng xuất
+          </button>
         </div>
-      </section>
-    </main>
+        <section className="home-welcome">
+          <span className="eyebrow">KHÔNG GIAN CỦA BẠN</span>
+          <h1>Xin chào{user.name ? `, ${user.name}` : ""}.</h1>
+          <p className="user-email">
+            Đăng nhập thành công với <span translate="no">{user.email}</span>.
+          </p>
+          <div className="next-step">
+            <span className="next-step-mark" aria-hidden="true">
+              W
+            </span>
+            <span>Danh sách sinh nhật sẽ xuất hiện ở đây.</span>
+          </div>
+        </section>
+      </main>
+    </>
   );
 }
