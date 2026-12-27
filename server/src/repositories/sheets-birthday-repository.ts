@@ -29,6 +29,27 @@ const headers = [
   "sync_error",
 ] as const;
 
+const headerAliases: Record<string, (typeof headers)[number]> = {
+  ID: "id",
+  "Họ và tên": "full_name",
+  "Ngày sinh": "birth_day",
+  "Tháng sinh": "birth_month",
+  "Năm sinh": "birth_year",
+  "Mối quan hệ": "relationship",
+  "Ghi chú": "note",
+  "Ngày tạo": "created_at",
+  "Ngày cập nhật": "updated_at",
+  "Ngày xóa": "deleted_at",
+  "Phiên bản": "version",
+  "Mã băm dòng": "row_hash",
+  "Mã băm đồng bộ": "synced_hash",
+  "Trạng thái đồng bộ": "sync_status",
+  "Số lần thử": "retry_count",
+  "Lần thử gần nhất": "last_attempt_at",
+  "Lần đồng bộ gần nhất": "last_synced_at",
+  "Lỗi đồng bộ": "sync_error",
+};
+
 const transientNetworkCodes = new Set([
   "ECONNABORTED",
   "ECONNRESET",
@@ -121,7 +142,10 @@ export function createSheetsBirthdayRepository(
       }),
     );
     const values = response.data.values ?? [];
-    const sheetHeaders = (values[0] ?? []).map(cellText);
+    const sheetHeaders = (values[0] ?? []).map((header) => {
+      const displayHeader = cellText(header).trim();
+      return headerAliases[displayHeader] ?? displayHeader;
+    });
     const headerSet = new Set(sheetHeaders);
     if (
       sheetHeaders.length !== headers.length ||
@@ -207,9 +231,10 @@ export function createSheetsBirthdayRepository(
       last_synced_at: record.last_synced_at ?? "",
       sync_error: record.sync_error ?? "",
     };
-    return sheetHeaders.map(
-      (header) => values[header as (typeof headers)[number]],
-    );
+    return sheetHeaders.map((header) => {
+      const normalizedHeader = headerAliases[header.trim()] ?? header;
+      return values[normalizedHeader as (typeof headers)[number]];
+    });
   }
 
   async function append(record: BirthdayRecord, sheetHeaders: string[]) {
