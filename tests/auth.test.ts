@@ -21,6 +21,28 @@ const config = {
 };
 
 describe("Google authentication API", () => {
+  it("accepts both local loopback origins", async () => {
+    const response = await request(createApp(config))
+      .post("/api/auth/google")
+      .set("Origin", "http://127.0.0.1:5173")
+      .send({ credential: "invalid-token" });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("invalid_google_token");
+  });
+
+  it("does not allow local loopback origins for a production origin", async () => {
+    const response = await request(
+      createApp({ ...config, appOrigin: "https://wishora.example.com" }),
+    )
+      .post("/api/auth/google")
+      .set("Origin", "http://127.0.0.1:5173")
+      .send({ credential: "valid-token" });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe("origin_not_allowed");
+  });
+
   it("rejects invalid Google credentials with the standard error shape", async () => {
     const response = await request(createApp(config))
       .post("/api/auth/google")

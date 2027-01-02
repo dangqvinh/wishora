@@ -72,14 +72,24 @@ export function createApp(config: AppConfig) {
 
   const app = express();
   const verifyGoogleToken = config.verifyGoogleToken ?? createGoogleVerifier();
-  const expectedOrigin = new URL(config.appOrigin).origin;
+  const configuredOrigin = new URL(config.appOrigin);
+  const allowedOrigins = new Set([configuredOrigin.origin]);
+  if (
+    configuredOrigin.protocol === "http:" &&
+    ["localhost", "127.0.0.1"].includes(configuredOrigin.hostname)
+  ) {
+    const alias = new URL(configuredOrigin);
+    alias.hostname =
+      configuredOrigin.hostname === "localhost" ? "127.0.0.1" : "localhost";
+    allowedOrigins.add(alias.origin);
+  }
 
   app.disable("x-powered-by");
   app.use(express.json({ limit: "16kb" }));
   app.use("/api", ((req, res, next) => {
     if (
       ["POST", "PUT", "PATCH", "DELETE"].includes(req.method) &&
-      req.get("origin") !== expectedOrigin
+      !allowedOrigins.has(req.get("origin") ?? "")
     ) {
       res
         .status(403)
