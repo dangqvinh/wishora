@@ -61,11 +61,11 @@ export async function updateBirthday(
 
 export async function deleteBirthday(
   id: string,
-  version: number,
+  updatedAt: string,
 ): Promise<BirthdayRecord> {
   const result = await request<BirthdayResponse>(`/api/birthdays/${id}`, {
     method: "DELETE",
-    body: JSON.stringify({ version }),
+    body: JSON.stringify({ updated_at: updatedAt }),
   });
   return result.birthday;
 }

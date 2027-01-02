@@ -7,7 +7,7 @@ import type {
 } from "./birthday-repository.js";
 
 const sheetName = "birthdays";
-const sheetRange = "'birthdays'!A:R";
+const sheetRange = "'birthdays'!A:J";
 const headers = [
   "id",
   "full_name",
@@ -19,14 +19,6 @@ const headers = [
   "created_at",
   "updated_at",
   "deleted_at",
-  "version",
-  "row_hash",
-  "synced_hash",
-  "sync_status",
-  "retry_count",
-  "last_attempt_at",
-  "last_synced_at",
-  "sync_error",
 ] as const;
 
 const headerAliases: Record<string, (typeof headers)[number]> = {
@@ -40,14 +32,6 @@ const headerAliases: Record<string, (typeof headers)[number]> = {
   "Ngày tạo": "created_at",
   "Ngày cập nhật": "updated_at",
   "Ngày xóa": "deleted_at",
-  "Phiên bản": "version",
-  "Mã băm dòng": "row_hash",
-  "Mã băm đồng bộ": "synced_hash",
-  "Trạng thái đồng bộ": "sync_status",
-  "Số lần thử": "retry_count",
-  "Lần thử gần nhất": "last_attempt_at",
-  "Lần đồng bộ gần nhất": "last_synced_at",
-  "Lỗi đồng bộ": "sync_error",
 };
 
 const transientNetworkCodes = new Set([
@@ -184,14 +168,6 @@ export function createSheetsBirthdayRepository(
         created_at: cellText(get("created_at")),
         updated_at: cellText(get("updated_at")),
         deleted_at: blankToNull(get("deleted_at")),
-        version: Number(get("version")),
-        row_hash: cellText(get("row_hash")),
-        synced_hash: blankToNull(get("synced_hash")),
-        sync_status: cellText(get("sync_status")),
-        retry_count: Number(get("retry_count")),
-        last_attempt_at: blankToNull(get("last_attempt_at")),
-        last_synced_at: blankToNull(get("last_synced_at")),
-        sync_error: blankToNull(get("sync_error")),
       };
       const parsed = birthdayRecordSchema.safeParse(recordInput);
       if (!parsed.success) {
@@ -227,14 +203,6 @@ export function createSheetsBirthdayRepository(
       created_at: record.created_at,
       updated_at: record.updated_at,
       deleted_at: record.deleted_at ?? "",
-      version: record.version,
-      row_hash: record.row_hash,
-      synced_hash: record.synced_hash ?? "",
-      sync_status: record.sync_status,
-      retry_count: record.retry_count,
-      last_attempt_at: record.last_attempt_at ?? "",
-      last_synced_at: record.last_synced_at ?? "",
-      sync_error: record.sync_error ?? "",
     };
     return sheetHeaders.map((header) => {
       const normalizedHeader = headerAliases[header.trim()] ?? header;
@@ -262,7 +230,7 @@ export function createSheetsBirthdayRepository(
   ) {
     await api.spreadsheets.values.update({
       spreadsheetId: config.spreadsheetId,
-      range: `'${sheetName}'!A${rowNumber}:R${rowNumber}`,
+      range: `'${sheetName}'!A${rowNumber}:J${rowNumber}`,
       valueInputOption: "RAW",
       requestBody: {
         majorDimension: "ROWS",
@@ -308,13 +276,13 @@ export function createSheetsBirthdayRepository(
 
     async remove(
       id,
-      expectedVersion,
+      expectedUpdatedAt,
     ): Promise<"deleted" | "missing" | "stale"> {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const snapshot = await readSnapshot();
         const current = snapshot.rows.find(({ record }) => record.id === id);
         if (!current) return "missing";
-        if (current.record.version !== expectedVersion) return "stale";
+        if (current.record.updated_at !== expectedUpdatedAt) return "stale";
 
         try {
           await api.spreadsheets.batchUpdate({
@@ -361,14 +329,14 @@ export function createSheetsBirthdayRepository(
       }
     },
 
-    async replace(record, expectedVersion): Promise<ReplaceResult> {
+    async replace(record, expectedUpdatedAt): Promise<ReplaceResult> {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const snapshot = await readSnapshot();
         const current = snapshot.rows.find(
           ({ record: row }) => row.id === record.id,
         );
         if (!current) return "missing";
-        if (current.record.version !== expectedVersion) return "stale";
+        if (current.record.updated_at !== expectedUpdatedAt) return "stale";
 
         try {
           await updateRow(record, current.rowNumber, snapshot.headers);
@@ -379,14 +347,11 @@ export function createSheetsBirthdayRepository(
           const persisted = latest.rows.find(
             ({ record: row }) => row.id === record.id,
           );
-          if (
-            persisted?.record.version === record.version &&
-            persisted.record.row_hash === record.row_hash
-          ) {
+          if (persisted?.record.updated_at === record.updated_at) {
             return "updated";
           }
           if (!persisted) return "missing";
-          if (persisted.record.version !== expectedVersion) return "stale";
+          if (persisted.record.updated_at !== expectedUpdatedAt) return "stale";
           if (attempt === 1) throw unavailable();
           await wait(100 * 2 ** attempt);
         }

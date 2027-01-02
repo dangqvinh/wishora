@@ -8,7 +8,6 @@ import {
 import { HttpError } from "../errors/http-error.js";
 import type { BirthdayRepository } from "../repositories/birthday-repository.js";
 import type { BirthdayBackup } from "../repositories/birthday-backup.js";
-import { hashBirthday } from "./birthday-hash.js";
 
 function contentOf(record: BirthdayRecord): BirthdayInput {
   return {
@@ -25,6 +24,11 @@ function sameContent(left: BirthdayRecord, right: BirthdayInput): boolean {
   const normalizedLeft = birthdayFieldsSchema.parse(contentOf(left));
   const normalizedRight = birthdayFieldsSchema.parse(right);
   return JSON.stringify(normalizedLeft) === JSON.stringify(normalizedRight);
+}
+
+function nextUpdatedAt(previous: string): string {
+  const now = Date.now();
+  return new Date(Math.max(now, Date.parse(previous) + 1)).toISOString();
 }
 
 async function bestEffortDelete(
@@ -57,17 +61,6 @@ async function bestEffortBackup(
   }
 }
 
-function markPending(record: BirthdayRecord): BirthdayRecord {
-  return {
-    ...record,
-    row_hash: hashBirthday(record),
-    sync_status: "pending",
-    retry_count: 0,
-    last_attempt_at: null,
-    sync_error: null,
-  };
-}
-
 export async function listBirthdays(
   repository: BirthdayRepository,
 ): Promise<BirthdayRecord[]> {
@@ -97,21 +90,13 @@ export async function createBirthday(
   }
 
   const now = new Date().toISOString();
-  const birthday: BirthdayRecord = markPending({
+  const birthday: BirthdayRecord = {
     ...fields,
     id,
     created_at: now,
     updated_at: now,
     deleted_at: null,
-    version: 1,
-    row_hash: "",
-    synced_hash: null,
-    sync_status: "pending",
-    retry_count: 0,
-    last_attempt_at: null,
-    last_synced_at: null,
-    sync_error: null,
-  });
+  };
 
   if (await repository.insert(birthday)) {
     await bestEffortBackup(backup, birthday);
@@ -141,7 +126,7 @@ export async function updateBirthday(
     throw new HttpError(404, "not_found", "Không tìm thấy sinh nhật này.");
   }
 
-  const { version, ...changes } = update;
+  const { updated_at: expectedUpdatedAt, ...changes } = update;
   const nextFields = birthdayFieldsSchema.parse({
     ...contentOf(current),
     ...changes,
@@ -150,7 +135,7 @@ export async function updateBirthday(
     await bestEffortBackup(backup, current);
     return current;
   }
-  if (current.version !== version) {
+  if (current.updated_at !== expectedUpdatedAt) {
     throw new HttpError(
       409,
       "version_conflict",
@@ -158,13 +143,12 @@ export async function updateBirthday(
     );
   }
 
-  const next = markPending({
+  const next: BirthdayRecord = {
     ...current,
     ...nextFields,
-    updated_at: new Date().toISOString(),
-    version: current.version + 1,
-  });
-  const result = await repository.replace(next, current.version);
+    updated_at: nextUpdatedAt(current.updated_at),
+  };
+  const result = await repository.replace(next, expectedUpdatedAt);
   if (result === "updated") {
     await bestEffortBackup(backup, next);
     return next;
@@ -188,14 +172,14 @@ export async function updateBirthday(
 export async function deleteBirthday(
   repository: BirthdayRepository,
   id: string,
-  version: number,
+  updatedAt: string,
   backup?: BirthdayBackup,
 ): Promise<BirthdayRecord> {
   const current = await repository.findById(id);
   if (!current) {
     throw new HttpError(404, "not_found", "Không tìm thấy sinh nhật này.");
   }
-  if (current.version !== version) {
+  if (current.updated_at !== updatedAt) {
     throw new HttpError(
       409,
       "version_conflict",
@@ -203,7 +187,7 @@ export async function deleteBirthday(
     );
   }
 
-  const result = await repository.remove(id, current.version);
+  const result = await repository.remove(id, updatedAt);
   if (result === "deleted") {
     await bestEffortDelete(backup, id);
     return current;

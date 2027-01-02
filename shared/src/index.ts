@@ -55,11 +55,11 @@ export const birthdayCreateSchema = birthdayFieldsObjectSchema
 
 export const birthdayUpdateSchema = birthdayFieldsObjectSchema
   .partial()
-  .extend({ version: z.number().int().min(1) })
+  .extend({ updated_at: z.string().datetime({ offset: true }) })
   .strict()
   .superRefine((update, context) => {
     const changedFields = Object.keys(update).filter(
-      (field) => field !== "version",
+      (field) => field !== "updated_at",
     );
     if (changedFields.length === 0) {
       context.addIssue({
@@ -71,7 +71,7 @@ export const birthdayUpdateSchema = birthdayFieldsObjectSchema
   });
 
 export const birthdayDeleteSchema = z
-  .object({ version: z.number().int().min(1) })
+  .object({ updated_at: z.string().datetime({ offset: true }) })
   .strict();
 
 export const birthdayRecordSchema = birthdayFieldsObjectSchema
@@ -80,14 +80,6 @@ export const birthdayRecordSchema = birthdayFieldsObjectSchema
     created_at: z.string().datetime({ offset: true }),
     updated_at: z.string().datetime({ offset: true }),
     deleted_at: z.string().datetime({ offset: true }).nullable(),
-    version: z.number().int().min(1),
-    row_hash: z.string(),
-    synced_hash: z.string().nullable(),
-    sync_status: z.enum(["pending", "synced", "failed"]),
-    retry_count: z.number().int().min(0),
-    last_attempt_at: z.string().datetime({ offset: true }).nullable(),
-    last_synced_at: z.string().datetime({ offset: true }).nullable(),
-    sync_error: z.string().nullable(),
   })
   .superRefine(validateBirthdayDate);
 

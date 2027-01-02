@@ -147,13 +147,13 @@ function HomePage({
   });
   const updateMutation = useMutation({
     mutationFn: ({ id, input }: { id: string; input: BirthdayUpdate }) =>
-      updateBirthday(id, { ...input, version: input.version }),
+      updateBirthday(id, input),
     onSuccess: () =>
       void queryClient.invalidateQueries({ queryKey: ["birthdays"] }),
   });
   const deleteMutation = useMutation({
-    mutationFn: ({ id, version }: { id: string; version: number }) =>
-      deleteBirthday(id, version),
+    mutationFn: ({ id, updatedAt }: { id: string; updatedAt: string }) =>
+      deleteBirthday(id, updatedAt),
     onSuccess: () =>
       void queryClient.invalidateQueries({ queryKey: ["birthdays"] }),
   });
@@ -339,7 +339,7 @@ function HomePage({
               updateMutation.mutate(
                 {
                   id: editing.id,
-                  input: { ...input, version: editing.version },
+                  input: { ...input, updated_at: editing.updated_at },
                 },
                 { onSuccess: () => setEditing(null) },
               );
@@ -368,7 +368,7 @@ function HomePage({
           >
             <span className="eyebrow">XÁC NHẬN</span>
             <h2 id="delete-title">Xóa {deleting.full_name}?</h2>
-            <p>Thông tin này sẽ được ẩn khỏi danh sách.</p>
+            <p>Thông tin này sẽ bị xóa vĩnh viễn khỏi Wishora.</p>
             {deleteMutation.error ? (
               <p className="form-error">{deleteMutation.error.message}</p>
             ) : null}
@@ -384,7 +384,7 @@ function HomePage({
                 disabled={deleteMutation.isPending}
                 onClick={() =>
                   deleteMutation.mutate(
-                    { id: deleting.id, version: deleting.version },
+                    { id: deleting.id, updatedAt: deleting.updated_at },
                     { onSuccess: () => setDeleting(null) },
                   )
                 }

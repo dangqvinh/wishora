@@ -9,7 +9,7 @@ export interface BirthdayRepository {
   insert(record: BirthdayRecord): Promise<boolean>;
   replace(
     record: BirthdayRecord,
-    expectedVersion: number,
+    expectedUpdatedAt: string,
   ): Promise<ReplaceResult>;
-  remove(id: string, expectedVersion: number): Promise<DeleteResult>;
+  remove(id: string, expectedUpdatedAt: string): Promise<DeleteResult>;
 }

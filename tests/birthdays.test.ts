@@ -39,21 +39,21 @@ class FakeBirthdayRepository implements BirthdayRepository {
     return true;
   }
 
-  async remove(id: string, expectedVersion: number) {
+  async remove(id: string, expectedUpdatedAt: string) {
     const current = this.records.get(id);
     if (!current) return "missing" as const;
-    if (current.version !== expectedVersion) return "stale" as const;
+    if (current.updated_at !== expectedUpdatedAt) return "stale" as const;
     this.records.delete(id);
     return "deleted" as const;
   }
 
   async replace(
     record: BirthdayRecord,
-    expectedVersion: number,
+    expectedUpdatedAt: string,
   ): Promise<ReplaceResult> {
     const current = this.records.get(record.id);
     if (!current) return "missing";
-    if (current.version !== expectedVersion) return "stale";
+    if (current.updated_at !== expectedUpdatedAt) return "stale";
     this.records.set(record.id, record);
     return "updated";
   }
@@ -104,8 +104,8 @@ describe("Birthday API", () => {
 
     expect(first.status).toBe(201);
     expect(first.body.birthday.id).toBe(birthdayInput.id);
-    expect(first.body.birthday.version).toBe(1);
-    expect(first.body.birthday.row_hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(first.body.birthday).not.toHaveProperty("version");
+    expect(first.body.birthday).not.toHaveProperty("row_hash");
     expect(retry.status).toBe(200);
     expect(retry.body.birthday).toEqual(first.body.birthday);
 
@@ -176,7 +176,7 @@ describe("Birthday API", () => {
     expect(failure.status).toBe(201);
   });
 
-  it("rejects stale versions and treats a repeated update as idempotent", async () => {
+  it("rejects stale timestamps and treats a repeated update as idempotent", async () => {
     const created = await request(app)
       .post("/api/birthdays")
       .set("Cookie", sessionCookie)
@@ -188,7 +188,7 @@ describe("Birthday API", () => {
       .patch(`/api/birthdays/${id}`)
       .set("Cookie", sessionCookie)
       .set("Origin", appOrigin)
-      .send({ version: 8, note: "Nội dung mới" });
+      .send({ updated_at: "2020-01-01T00:00:00.000Z", note: "Nội dung mới" });
     expect(stale.status).toBe(409);
     expect(stale.body.error.code).toBe("version_conflict");
 
@@ -196,18 +196,25 @@ describe("Birthday API", () => {
       .patch(`/api/birthdays/${id}`)
       .set("Cookie", sessionCookie)
       .set("Origin", appOrigin)
-      .send({ version: 1, note: "Đã cập nhật" });
+      .send({
+        updated_at: created.body.birthday.updated_at,
+        note: "Đã cập nhật",
+      });
     const repeated = await request(app)
       .patch(`/api/birthdays/${id}`)
       .set("Cookie", sessionCookie)
       .set("Origin", appOrigin)
-      .send({ version: 1, note: "Đã cập nhật" });
+      .send({
+        updated_at: created.body.birthday.updated_at,
+        note: "Đã cập nhật",
+      });
 
     expect(update.status).toBe(200);
-    expect(update.body.birthday.version).toBe(2);
-    expect(update.body.birthday.row_hash).not.toBe(
-      created.body.birthday.row_hash,
+    expect(update.body.birthday.updated_at).not.toBe(
+      created.body.birthday.updated_at,
     );
+    expect(update.body.birthday).not.toHaveProperty("version");
+    expect(update.body.birthday).not.toHaveProperty("row_hash");
     expect(repeated.status).toBe(200);
     expect(repeated.body.birthday).toEqual(update.body.birthday);
   });
@@ -244,12 +251,12 @@ describe("Birthday API", () => {
       .delete(`/api/birthdays/${id}`)
       .set("Cookie", sessionCookie)
       .set("Origin", appOrigin)
-      .send({ version: 1 });
+      .send({ updated_at: created.body.birthday.updated_at });
     const repeated = await request(app)
       .delete(`/api/birthdays/${id}`)
       .set("Cookie", sessionCookie)
       .set("Origin", appOrigin)
-      .send({ version: 1 });
+      .send({ updated_at: created.body.birthday.updated_at });
     const list = await request(app)
       .get("/api/birthdays")
       .set("Cookie", sessionCookie);

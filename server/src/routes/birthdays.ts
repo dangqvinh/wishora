@@ -71,7 +71,7 @@ export function createBirthdayRouter(
     const birthday = await deleteBirthday(
       repository,
       parsedId.data,
-      parsedBody.data.version,
+      parsedBody.data.updated_at,
       backup,
     );
     res.status(200).json({ birthday });
